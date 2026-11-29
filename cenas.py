@@ -60,6 +60,16 @@ def teclado_parede(x, y):
     )
 
 
+def porta_saida(x_teclado, y_teclado, desenho):
+    """Porta de saída da sala (clicável), com o teclado de senha ao lado."""
+    return f'<g id="saida" class="saida" data-acao="saida">{desenho}{teclado_parede(x_teclado, y_teclado)}</g>'
+
+
+def escuridao_e_marcas(cor, **enigmas):
+    """Camada escura da sala + o brilho de cada enigma. Ex.: escuridao_e_marcas("#000", quadro=(645, 95))."""
+    return escuridao(cor) + "".join(marca(id_objeto, x, y) for id_objeto, (x, y) in enigmas.items())
+
+
 def lampiao(x, y, comprimento=60):
     """Lampião pendurado por uma corrente, com brilho."""
     return (
@@ -202,16 +212,13 @@ def cena_cabana():
     ferradura = objeto("ferradura", """
         <path d="M118 128 a10 10 0 1 1 20 0 v8 h-5 v-8 a5 5 0 1 0 -10 0 v8 h-5 z" fill="#8f8f96" opacity="0.8"/>""")
 
-    saida = f"""
-    <g id="saida" class="saida" data-acao="saida">
+    saida = porta_saida(205, 235, """
         <rect x="55" y="145" width="140" height="235" fill="#2a180b"/>
         <rect x="63" y="153" width="124" height="227" fill="#7a5a32" stroke="#3a2412" stroke-width="3"/>
         <rect x="75" y="168" width="100" height="85" fill="none" stroke="#4a2f16" stroke-width="3"/>
         <rect x="75" y="268" width="100" height="100" fill="none" stroke="#4a2f16" stroke-width="3"/>
         <rect x="100" y="185" width="50" height="12" fill="#1a0f07"/>
-        <circle cx="175" cy="275" r="5" fill="#c9a24a"/>
-        {teclado_parede(205, 235)}
-    </g>"""
+        <circle cx="175" cy="275" r="5" fill="#c9a24a"/>""")
 
     return svg(f"""
     <defs>
@@ -228,8 +235,7 @@ def cena_cabana():
     {lampiao(260, 40)}
     {lampiao(320, 40, 45)}
     {saida}{quadro}{mesa}{barril}{ferradura}
-    {escuridao("#0a0502")}
-    {marca("quadro", 645, 95)}
+    {escuridao_e_marcas("#0a0502", quadro=(645, 95))}
     """, "cena-sala tema-cabana")
 
 
@@ -280,15 +286,12 @@ def cena_trem():
     bilhete = objeto("bilhete", """
         <rect x="655" y="476" width="30" height="14" rx="2" fill="#d9b85a" opacity="0.75" transform="rotate(-12 670 483)"/>""")
 
-    saida = f"""
-    <g id="saida" class="saida" data-acao="saida">
+    saida = porta_saida(450, 220, """
         <rect x="355" y="160" width="90" height="140" fill="#3a2414"/>
         <rect x="362" y="166" width="76" height="134" fill="#245044" stroke="#1a120a" stroke-width="3"/>
         <rect x="370" y="175" width="26" height="40" fill="#8fd0c0" opacity="0.6"/>
         <rect x="404" y="175" width="26" height="40" fill="#8fd0c0" opacity="0.6"/>
-        <circle cx="428" cy="240" r="3" fill="#c9a24a"/>
-        {teclado_parede(450, 220)}
-    </g>"""
+        <circle cx="428" cy="240" r="3" fill="#c9a24a"/>""")
 
     return svg(f"""
     <defs>{GRADIENTE_LUZ}</defs>
@@ -302,9 +305,7 @@ def cena_trem():
     {janelas_esq}{janelas_dir}
     <circle cx="400" cy="100" r="140" fill="url(#gradLuz)" class="brilho-luz"/>
     {saida}{banco}{malas}{livro}{lustre}{bilhete}
-    {escuridao("#020806")}
-    {marca("malas", 125, 310)}
-    {marca("livro", 335, 420)}
+    {escuridao_e_marcas("#020806", malas=(125, 310), livro=(335, 420))}
     """, "cena-sala tema-trem")
 
 
@@ -366,15 +367,12 @@ def cena_laboratorio():
     ampulheta = objeto("ampulheta", """
         <path d="M735 330 h16 l-8 10 l8 10 h-16 l8 -10 z" fill="#d9b85a" opacity="0.7"/>""")
 
-    saida = f"""
-    <g id="saida" class="saida" data-acao="saida">
+    saida = porta_saida(490, 200, """
         <rect x="360" y="110" width="120" height="220" fill="#1a2422"/>
         <rect x="368" y="118" width="104" height="212" fill="#5f6b6c" stroke="#2c3434" stroke-width="3"/>
         <rect x="380" y="135" width="80" height="50" fill="#9fd8cf" opacity="0.35"/>
         <path d="M380 210 h80 M380 250 h80" stroke="#3c4646" stroke-width="3"/>
-        <path d="M400 290 l20 -20 l20 20" fill="#ffd24f" stroke="#222" stroke-width="2"/>
-        {teclado_parede(490, 200)}
-    </g>"""
+        <path d="M400 290 l20 -20 l20 20" fill="#ffd24f" stroke="#222" stroke-width="2"/>""")
 
     return svg(f"""
     <defs>
@@ -387,9 +385,7 @@ def cena_laboratorio():
     <rect x="250" y="0" width="300" height="10" fill="#cfe"/>
     <circle cx="400" cy="20" r="200" fill="url(#gradLuzVerde)" class="brilho-luz"/>
     {saida}{lousa}{estante}{tubo}{microscopio}{ampulheta}
-    {escuridao("#010605")}
-    {marca("lousa", 185, 60)}
-    {marca("estante", 660, 80)}
+    {escuridao_e_marcas("#010605", lousa=(185, 60), estante=(660, 80))}
     """, "cena-sala tema-lab")
 
 
@@ -438,14 +434,11 @@ def cena_nave():
         <circle cx="756" cy="460" r="3" fill="#4cff7a"/><circle cx="766" cy="460" r="3" fill="#4cff7a"/>
         <line x1="761" y1="452" x2="761" y2="444" stroke="#9aa6ff" stroke-width="2"/>""")
 
-    saida = f"""
-    <g id="saida" class="saida" data-acao="saida">
+    saida = porta_saida(560, 150, """
         <rect x="610" y="70" width="140" height="220" rx="8" fill="#1a1e33" stroke="#7fd0ff" stroke-width="3"/>
         <rect x="620" y="80" width="58" height="200" fill="#4a4e6a"/>
         <rect x="682" y="80" width="58" height="200" fill="#4a4e6a"/>
-        <path d="M640 120 l20 20 l-20 20 M720 120 l-20 20 l20 20" stroke="#ffd24f" stroke-width="4" fill="none"/>
-        {teclado_parede(560, 150)}
-    </g>"""
+        <path d="M640 120 l20 20 l-20 20 M720 120 l-20 20 l20 20" stroke="#ffd24f" stroke-width="4" fill="none"/>""")
 
     return svg(f"""
     <defs>
@@ -459,10 +452,7 @@ def cena_nave():
     <rect y="372" width="800" height="4" fill="#b06bff" class="neon"/>
     <circle cx="400" cy="250" r="260" fill="url(#gradNeon)" class="brilho-luz"/>
     {saida}{janela}{reator}{painel}{caixa}{robo}
-    {escuridao("#02020a")}
-    {marca("janela", 140, 100)}
-    {marca("reator", 400, 30)}
-    {marca("painel", 665, 300)}
+    {escuridao_e_marcas("#02020a", janela=(140, 100), reator=(400, 30), painel=(665, 300))}
     """, "cena-sala tema-nave")
 
 
