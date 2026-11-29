@@ -1,0 +1,14 @@
+# Configuração do PyScript (Python no navegador).
+# A seção [files] copia os arquivos do projeto para dentro do Python do navegador,
+# assim o jogo web usa o MESMO funcoes.py e os MESMOS CSVs do jogo de terminal.
+
+[files]
+"./funcoes.py" = "./funcoes.py"
+"./sons.py" = "./sons.py"
+"./historia.py" = "./historia.py"
+"./cenas.py" = "./cenas.py"
+"./fase1_facil.csv" = "./fase1_facil.csv"
+"./fase2_basico.csv" = "./fase2_basico.csv"
+"./fase3_intermediario.csv" = "./fase3_intermediario.csv"
+"./fase4_avancado.csv" = "./fase4_avancado.csv"
+"./fase5_dificil.csv" = "./fase5_dificil.csv"
