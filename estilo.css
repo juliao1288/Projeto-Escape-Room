@@ -1,0 +1,895 @@
+/* =========================================================
+   Escape Room - visual do jogo
+   ========================================================= */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0d0b10;
+    color: #ece6da;
+    min-height: 100vh;
+}
+
+.escondido { display: none !important; }
+
+/* ---------- Telas: só a que tem a classe .ativa aparece ---------- */
+.tela { display: none; min-height: 100vh; }
+.tela.ativa { display: flex; }
+
+#tela-carregando,
+#tela-menu,
+#tela-instrucoes,
+#tela-fim {
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 24px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 30%, #2a2130 0%, #0d0b10 70%);
+}
+
+.dica { color: #8d8496; font-size: 0.9rem; margin-top: 6px; }
+
+.cadeado-girando {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #3a3242;
+    border-top-color: #e0a93b;
+    border-radius: 50%;
+    margin-bottom: 20px;
+    animation: girar 1s linear infinite;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- Menu, instruções e fim ---------- */
+.caixa-menu {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2.4rem, 9vw, 4rem);
+    letter-spacing: 0.12em;
+    color: #e0a93b;
+    text-shadow: 0 0 24px rgba(224, 169, 59, 0.35);
+}
+
+h2 { font-family: Georgia, serif; color: #e0a93b; font-size: 1.8rem; }
+h3 { font-family: Georgia, serif; color: #e0a93b; font-size: 1.3rem; }
+.subtitulo { text-transform: uppercase; letter-spacing: 0.3em; font-size: 0.8rem; color: #a99fb3; }
+.descricao { color: #c9c0d1; line-height: 1.5; margin-bottom: 10px; }
+
+.texto-instrucoes {
+    text-align: left;
+    white-space: pre-line;
+    line-height: 1.6;
+    background: #1b1620;
+    border: 1px solid #3a3242;
+    border-radius: 10px;
+    padding: 18px;
+    font-size: 0.95rem;
+    max-height: 62vh;
+    overflow-y: auto;
+}
+
+/* ---------- Botões ---------- */
+.botao {
+    padding: 14px 20px;
+    font-size: 1.05rem;
+    border-radius: 10px;
+    border: 1px solid #4a4052;
+    background: #221c28;
+    color: #ece6da;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.2s;
+}
+
+.botao:hover { background: #2e2636; }
+.botao:active { transform: scale(0.97); }
+.botao.principal { background: #e0a93b; border-color: #e0a93b; color: #1a1208; font-weight: bold; }
+.botao.principal:hover { background: #f0bb52; }
+
+.botao-fechar {
+    background: none;
+    border: none;
+    color: #a99fb3;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 6px;
+    align-self: center;
+}
+
+/* =========================================================
+   TELA DO JOGO
+   ========================================================= */
+#tela-jogo { flex-direction: column; height: 100vh; overflow: hidden; }
+
+.barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: #15111a;
+    border-bottom: 1px solid #2c2532;
+}
+
+.numero-sala {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #8d8496;
+    margin-right: 10px;
+}
+
+.nome-sala { font-family: Georgia, serif; font-size: 1.2rem; color: #e0a93b; }
+.barra-direita { display: flex; align-items: center; gap: 16px; }
+.vidas { color: #e0465a; font-size: 1.4rem; letter-spacing: 3px; }
+
+/* Placar: acertos na partida (x/12) e erros */
+.placar {
+    display: flex;
+    gap: 10px;
+    font-family: "Courier New", monospace;
+    font-weight: bold;
+    font-size: 1.05rem;
+}
+
+.placar-acertos { color: #4cff7a; }
+.placar-erros { color: #ff6b7d; }
+
+/* Transição ao trocar de sala: a cena "acende" saindo do escuro */
+.entrando { animation: entrar-cena 0.9s ease-out; }
+
+@keyframes entrar-cena {
+    from { opacity: 0; filter: brightness(0); transform: scale(1.04); }
+    60% { opacity: 1; }
+    to { filter: brightness(1); transform: scale(1); }
+}
+
+.relogio {
+    font-family: "Courier New", monospace;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #e0a93b;
+    background: #0d0b10;
+    border: 1px solid #3a3242;
+    border-radius: 8px;
+    padding: 2px 10px;
+}
+
+.relogio.urgente { color: #ff5a6e; border-color: #ff5a6e; animation: piscar 1s infinite; }
+
+@keyframes piscar { 50% { opacity: 0.45; } }
+
+.botao-som {
+    background: none;
+    border: 1px solid #3a3242;
+    border-radius: 8px;
+    color: #a99fb3;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+/* ---------- Palco (onde fica o desenho da sala) ---------- */
+.palco {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    gap: 8px;
+}
+
+.rolagem { width: 100%; display: flex; justify-content: center; }
+
+.cena {
+    position: relative;
+    flex-shrink: 0;
+    width: min(100%, calc((100vh - 200px) * 1.6));
+    aspect-ratio: 16 / 10;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #2c2532;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.desenho { display: block; width: 100%; height: 100%; }
+
+.ajuda {
+    color: #a99fb3;
+    font-size: 0.9rem;
+    text-align: center;
+    min-height: 1.3em;
+    padding: 0 12px 8px;
+}
+
+/* Aviso rápido (combo, senha errada...) */
+.aviso {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #e0a93b;
+    color: #1a1208;
+    font-weight: bold;
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 5;
+}
+
+.aviso.mostrar { animation: aviso 2.8s ease forwards; }
+
+@keyframes aviso {
+    0% { opacity: 0; transform: translate(-50%, -12px); }
+    10%, 80% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -12px); }
+}
+
+/* ---------- Inventário (parte de baixo) ---------- */
+.inventario {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    padding: 10px 16px;
+    background: #15111a;
+    border-top: 1px solid #2c2532;
+}
+
+.bloco-inventario { display: flex; align-items: center; gap: 10px; }
+.titulo-inventario { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em; color: #8d8496; }
+.itens { display: flex; gap: 6px; }
+
+.slot {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px dashed #3a3242;
+    background: #0d0b10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+.slot.cheio { border: 1px solid #e0a93b; box-shadow: 0 0 10px rgba(224, 169, 59, 0.4); animation: aparecer 0.6s; }
+
+.pistas {
+    font-family: "Courier New", monospace;
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: #4cff7a;
+    letter-spacing: 2px;
+    background: #0a140c;
+    border: 1px solid #1f4a2a;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-width: 60px;
+    text-align: center;
+}
+
+.contador-dicas { display: flex; gap: 5px; color: #6f6578; }
+.contador-dicas .carga { border-color: #e0a93b; background: #e0a93b; }
+
+/* =========================================================
+   JANELAS (pergunta, mensagem, teclado, história)
+   ========================================================= */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 4, 8, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10;
+    animation: aparecer 0.3s;
+}
+
+@keyframes aparecer { from { opacity: 0; } }
+
+.caixa-pergunta,
+.caixa-mensagem,
+.caixa-teclado {
+    width: 100%;
+    max-width: 660px;
+    max-height: 94vh;
+    overflow-y: auto;
+    background: #1b1620;
+    border: 1px solid #3a3242;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+/* A pergunta fica de lado (no celular, embaixo) para a sala e o chefe continuarem visíveis */
+#modal-pergunta {
+    justify-content: flex-end;
+    padding: 16px 28px;
+    background: linear-gradient(90deg, rgba(5, 4, 8, 0) 0%, rgba(5, 4, 8, 0.15) 45%, rgba(5, 4, 8, 0.85) 100%);
+}
+
+#modal-pergunta .caixa-pergunta { max-width: 470px; background: rgba(27, 22, 32, 0.96); }
+#modal-pergunta .alternativas { grid-template-columns: 1fr; }
+.caixa-mensagem { max-width: 420px; text-align: center; align-items: center; }
+.caixa-mensagem p { line-height: 1.55; color: #ddd3c4; }
+.icone-mensagem { font-size: 2.6rem; }
+.icone-mensagem:empty { display: none; }
+
+.linha-progresso {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.progresso { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #8d8496; }
+
+.ampulheta {
+    font-family: "Courier New", monospace;
+    font-weight: bold;
+    color: #ffb347;
+    border: 1px solid #ffb347;
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+.ampulheta.urgente { color: #ff5a6e; border-color: #ff5a6e; animation: piscar 0.6s infinite; }
+
+.pergunta {
+    font-size: 1.1rem;
+    line-height: 1.55;
+    background: #f1e6cc;
+    color: #2a2116;
+    padding: 18px 20px;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    font-family: Georgia, serif;
+}
+
+.alternativas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.alternativa {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    font-size: 1.1rem;
+    border-radius: 10px;
+    border: 1px solid #4a4052;
+    background: #221c28;
+    color: #ece6da;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.alternativa:hover:not(:disabled) { background: #2e2636; border-color: #e0a93b; }
+.alternativa:disabled { cursor: default; opacity: 0.6; }
+
+.letra {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #3a3242;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+.alternativa.certa { background: #1d4a2c; border-color: #4cff7a; opacity: 1; }
+.alternativa.errada { background: #5a1d26; border-color: #e0465a; opacity: 1; }
+.alternativa.eliminada { opacity: 0.2; text-decoration: line-through; }
+
+/* Botão de dica: lâmpada + "Dica" + custo + quantas restam */
+.botao-dica {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #f0bb52, #d8962a);
+    border: none;
+    color: #1a1208;
+    border-radius: 999px;
+    padding: 7px 10px 7px 12px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.4), 0 4px 14px rgba(224, 169, 59, 0.3);
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+
+.botao-dica:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.6), 0 0 22px rgba(240, 187, 82, 0.6);
+}
+
+.botao-dica:active:not(:disabled) { transform: scale(0.96); }
+
+.dica-custo {
+    font-weight: normal;
+    font-size: 0.78rem;
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 999px;
+    padding: 1px 7px;
+}
+
+.dica-numero {
+    background: #1a1208;
+    color: #f0bb52;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+}
+
+.botao-dica:disabled { background: #2a2235; color: #6f6578; box-shadow: 0 0 0 1px #3a3242; cursor: default; }
+.botao-dica:disabled .dica-numero { background: #3a3242; color: #8d8496; }
+
+.carga {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid #1a1208;
+    display: inline-block;
+}
+
+/* Caixa de resultado */
+.feedback {
+    padding: 16px 18px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.feedback.acerto { background: #14301d; border: 1px solid #2f7a45; }
+.feedback.erro { background: #33151b; border: 1px solid #8a2c3a; }
+.titulo-feedback { font-weight: bold; font-size: 1.15rem; }
+.texto-feedback { white-space: pre-line; line-height: 1.55; color: #ddd3c4; }
+
+/* Teclado da porta */
+.caixa-teclado { max-width: 320px; align-items: center; text-align: center; }
+
+.visor {
+    width: 100%;
+    font-family: "Courier New", monospace;
+    font-size: 2rem;
+    font-weight: bold;
+    letter-spacing: 6px;
+    color: #4cff7a;
+    background: #07120a;
+    border: 2px solid #1f4a2a;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+
+.tecla {
+    padding: 14px 0;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border-radius: 10px;
+    border: 1px solid #4a4052;
+    background: #2a2430;
+    color: #ece6da;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #120f16;
+}
+
+.tecla:active { transform: translateY(2px); box-shadow: 0 1px 0 #120f16; }
+.tecla.ok { background: #1d4a2c; border-color: #4cff7a; }
+.tecla.apagar { background: #3a1a20; }
+
+/* História */
+.caixa-historia {
+    max-width: 580px;
+    width: 100%;
+    max-height: 94vh;
+    overflow-y: auto;
+    background: #f1e6cc;
+    color: #2a2116;
+    border-radius: 6px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+    font-family: Georgia, serif;
+}
+
+.caixa-historia h2 { color: #7a4b12; }
+.caixa-historia .subtitulo { color: #8a7656; }
+.texto-historia { white-space: pre-line; line-height: 1.6; font-size: 1.05rem; }
+#tela-fim .texto-historia { font-family: Georgia, serif; font-style: italic; color: #c9c0d1; }
+
+/* Animação de tremer (erro, senha errada, chefe levando dano) */
+.tremendo { animation: tremer 0.4s; }
+
+@keyframes tremer {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+}
+
+/* =========================================================
+   ELEMENTOS DOS DESENHOS (SVG)
+   ========================================================= */
+.romano, .rotulo-porta { fill: #e0c890; font: bold 16px Georgia, serif; text-anchor: middle; }
+.inscricao { fill: #5a5064; font: 14px Georgia, serif; text-anchor: middle; }
+.cartas-quadro text, .marcador { fill: #f3e3c0; font: bold 18px Georgia, serif; text-anchor: middle; }
+.simbolo-carta { fill: #5a1a1a; font: bold 20px Georgia, serif; text-anchor: middle; }
+.giz text { fill: #e8f0e8; font: 16px "Comic Sans MS", "Segoe Print", cursive; }
+
+/* Luzes que tremulam */
+.brilho-luz { animation: tremular 3s ease-in-out infinite; }
+
+.chama {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: chama 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes tremular { 50% { opacity: 0.75; } }
+
+@keyframes chama { to { transform: scaleY(1.15) scaleX(0.9); } }
+
+/* Objetos clicáveis */
+.objeto { cursor: pointer; transition: filter 0.2s; }
+.objeto:hover { filter: brightness(1.35) drop-shadow(0 0 6px rgba(255, 220, 150, 0.8)); }
+.objeto.achado { display: none; }
+
+/* A escuridão não pode bloquear os cliques nos objetos */
+.escuridao { pointer-events: none; transition: opacity 1.2s ease; }
+
+/* Brilho dos enigmas e "visto" verde depois de resolver */
+.marca { pointer-events: none; }
+
+.faisca path {
+    fill: #fff6c0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: faisca 1.6s ease-in-out infinite;
+}
+
+@keyframes faisca {
+    0%, 100% { opacity: 0.3; transform: scale(0.7) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+
+.marca .check { display: none; }
+.marca.resolvido .faisca { display: none; }
+.marca.resolvido .check { display: inline; }
+.check circle { fill: #1d4a2c; stroke: #4cff7a; stroke-width: 2; }
+.check path { fill: none; stroke: #4cff7a; stroke-width: 3; stroke-linecap: round; }
+
+/* Porta de saída e a luz do teclado */
+.saida { cursor: pointer; }
+.saida:hover { filter: brightness(1.25); }
+.luz-saida { fill: #ff3b3b; }
+.luz-saida.liberada { fill: #4cff7a; filter: drop-shadow(0 0 4px #4cff7a); animation: piscar 1s infinite; }
+
+/* Salão central: portas */
+.porta-hub .vao, .porta-hub .aura-porta { opacity: 0; transition: opacity 0.6s; }
+.porta-hub .folha { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
+.lampada-porta { fill: #1a171d; stroke: #3a3242; stroke-width: 2; }
+.porta-hub.bloqueada .folha { filter: brightness(0.55); }
+.porta-hub.aberta { cursor: pointer; }
+.porta-hub.aberta .vao, .porta-hub.aberta .aura-porta { opacity: 1; }
+.porta-hub.aberta .folha { transform: scaleX(0.35); }
+
+.porta-hub.aberta .lampada-porta {
+    fill: #ffcf73;
+    filter: drop-shadow(0 0 8px #ffcf73);
+    animation: tremular 1.5s infinite;
+}
+
+.porta-hub.aberta:hover .folha { transform: scaleX(0.2); }
+.porta-hub.concluida { cursor: pointer; }
+.porta-hub.concluida .lampada-porta { fill: #4cff7a; filter: drop-shadow(0 0 8px #4cff7a); }
+.porta-hub.concluida .romano { fill: #4cff7a; }
+
+/* Porta-cofre central */
+.porta-final { cursor: pointer; }
+.porta-final .aura-final { opacity: 0; transition: opacity 0.6s; }
+.olho-cofre { fill: #3a1010; }
+.encaixe { fill: #111; stroke: #6d6f78; stroke-width: 3; }
+.encaixe.cheio { fill: #e0a93b; stroke: #fff1c9; filter: drop-shadow(0 0 6px #e0a93b); }
+.porta-final.pronta .aura-final { opacity: 1; animation: tremular 1.4s infinite; }
+.porta-final.pronta .olho-cofre { fill: #ff3b1f; filter: drop-shadow(0 0 8px #ff3b1f); }
+
+/* Laboratório: bolhas subindo */
+.bolha { animation: bolha 1.6s ease-in infinite; }
+.bolha.b2 { animation-delay: 0.5s; }
+.bolha.b3 { animation-delay: 1s; }
+
+@keyframes bolha {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(-50px); opacity: 0; }
+}
+
+/* Nave: energia do reator, neon e luzes piscando */
+.energia { animation: energia 1.2s ease-in-out infinite alternate; }
+
+@keyframes energia {
+    from { fill: #5a3cff; }
+    to { fill: #b06bff; filter: drop-shadow(0 0 10px #b06bff); }
+}
+
+.neon { animation: tremular 2s infinite; }
+.pisca { animation: piscar 0.9s infinite; }
+.pisca.p2 { animation-delay: 0.45s; }
+
+/* Chefe */
+.olho { fill: #ff3b1f; filter: drop-shadow(0 0 6px #ff3b1f); animation: tremular 2s infinite; }
+
+.rachadura {
+    fill: none;
+    stroke: #1a0d08;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    display: none;
+}
+
+.chefe.dano-1 .r1,
+.chefe.dano-2 .r1,
+.chefe.dano-2 .r2,
+.chefe.dano-3 .r1,
+.chefe.dano-3 .r2,
+.chefe.dano-3 .r3,
+.chefe.dano-4 .rachadura {
+    display: inline;
+}
+
+/* ---------- Animação final: o Contador é derrotado ---------- */
+
+/* Peças que só existem para a animação ficam invisíveis até lá */
+.fragmento,
+.carta-voando,
+.particula,
+.luz-final {
+    opacity: 0;
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.simbolo-carta.pequeno { font-size: 13px; }
+.particula { fill: #ffe7a8; }
+
+/* 1) olhos brilham forte */
+.chefe-derrotado .olho { animation: olho-final 0.9s ease-in forwards; }
+
+@keyframes olho-final {
+    50% { fill: #fff; filter: drop-shadow(0 0 18px #ffdd55); }
+    100% { fill: #fff; opacity: 0; }
+}
+
+/* 2) a máscara inteira some e os pedaços voam */
+.chefe-derrotado .mascara { animation: sumir 0.05s linear 0.9s forwards; }
+
+@keyframes sumir { to { opacity: 0; } }
+.chefe-derrotado .fragmento { animation: voar-fragmento 1.8s ease-out 0.9s forwards; }
+
+@keyframes voar-fragmento {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.7); }
+}
+
+/* 3) capuz e mãos se desfazem como fumaça */
+.chefe-derrotado .corpo-chefe, .chefe-derrotado .maos { animation: virar-fumaca 2.2s ease-in 1.1s forwards; }
+
+@keyframes virar-fumaca { to { opacity: 0; transform: translateY(-30px) scale(1.05); filter: blur(8px); } }
+
+/* 4) as cartas da mesa saem voando */
+.chefe-derrotado .cartas-mesa { animation: sumir 0.3s linear 1.3s forwards; }
+
+.chefe-derrotado .carta-voando {
+    animation-name: voar-carta;
+    animation-duration: 2.2s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+@keyframes voar-carta {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
+}
+
+/* 5) faíscas douradas subindo */
+.chefe-derrotado .particula {
+    animation-name: subir-particula;
+    animation-duration: 2.4s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+@keyframes subir-particula {
+    0% { opacity: 0; transform: translateY(0); }
+    20% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(var(--dy)); }
+}
+
+/* 6) a luz da saída cresce no centro */
+.chefe-derrotado .luz-final { animation: luz-final 2.5s ease-in-out 2s forwards; }
+
+@keyframes luz-final {
+    0% { opacity: 0; transform: scale(0.3); }
+    100% { opacity: 1; transform: scale(5); }
+}
+
+/* as velas se acendem mais forte */
+.brilho-vela { transform-box: fill-box; transform-origin: center; }
+.chefe-derrotado .brilho-vela { animation: velas-final 2s ease 1s forwards; }
+
+@keyframes velas-final { to { transform: scale(1.6); } }
+
+/* a barra de vida e a fala somem junto */
+.palco:has(.chefe-derrotado) .hud-chefe { animation: sumir 1s ease 3s forwards; }
+.chefe.rindo .mascara { transform-box: fill-box; transform-origin: center; animation: rir 0.9s ease-in-out; }
+
+@keyframes rir {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-4deg) translateY(-4px); }
+    40% { transform: rotate(4deg); }
+    60% { transform: rotate(-3deg) translateY(-3px); }
+    80% { transform: rotate(3deg); }
+}
+
+.chefe.rindo .olho { fill: #ffdd55; filter: drop-shadow(0 0 12px #ff3b1f); }
+
+/* Barra de vida e fala do chefe */
+.hud-chefe {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 4;
+    width: min(90%, 420px);
+    pointer-events: none;
+}
+
+.nome-chefe {
+    font-family: Georgia, serif;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #ff9a8a;
+    font-size: 0.85rem;
+    text-shadow: 0 2px 6px #000;
+}
+
+.vida-chefe { display: flex; gap: 4px; width: 100%; }
+
+.segmento {
+    flex: 1;
+    height: 12px;
+    border-radius: 3px;
+    background: #2a0c0e;
+    border: 1px solid #5a1a1a;
+}
+
+.segmento.cheio {
+    background: linear-gradient(180deg, #ff4a3a, #a8180e);
+    box-shadow: 0 0 8px rgba(255, 74, 58, 0.6);
+}
+
+.fala-chefe {
+    background: #f1e6cc;
+    color: #3a0d10;
+    font-family: Georgia, serif;
+    font-style: italic;
+    padding: 8px 14px;
+    border-radius: 12px;
+    opacity: 0;
+    text-align: center;
+}
+
+.fala-chefe.mostrar { animation: fala 4s ease forwards; }
+
+@keyframes fala {
+    0% { opacity: 0; transform: translateY(-6px); }
+    10%, 85% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; }
+}
+
+/* ---------- Ranking ---------- */
+.ranking {
+    background: #1b1620;
+    border: 1px solid #3a3242;
+    border-radius: 10px;
+    padding: 12px 18px;
+    text-align: left;
+}
+
+.ranking:empty { display: none; }
+
+.titulo-ranking {
+    color: #e0a93b;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+}
+
+.ranking ol { padding-left: 22px; font-family: "Courier New", monospace; line-height: 1.7; }
+.ranking li.destaque { color: #4cff7a; font-weight: bold; }
+#tela-fim.vitoria h1 { color: #4cff7a; text-shadow: 0 0 24px rgba(76, 255, 122, 0.4); }
+#tela-fim.derrota h1 { color: #e0465a; text-shadow: 0 0 24px rgba(224, 70, 90, 0.4); }
+
+/* =========================================================
+   CELULAR
+   ========================================================= */
+
+@media (max-width: 800px) {
+    .barra { flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+    .barra-direita { width: 100%; justify-content: space-between; gap: 6px; }
+    .nome-sala { font-size: 1rem; }
+    .vidas { font-size: 0.9rem; letter-spacing: 0; white-space: nowrap; }
+    .relogio { font-size: 1.15rem; padding: 2px 6px; }
+    .placar { font-size: 0.85rem; gap: 6px; white-space: nowrap; }
+    .botao-som { white-space: nowrap; font-size: 0.7rem; padding: 4px 6px; }
+    .palco { padding: 8px 0; }
+
+    /* A sala fica alta e larga: o jogador arrasta para os lados para explorar */
+    .rolagem { justify-content: flex-start; overflow-x: auto; padding: 0 8px; scrollbar-width: thin; }
+    .cena { width: auto; height: min(58vh, 480px); }
+    .ajuda { font-size: 0.82rem; }
+    .inventario { flex-wrap: wrap; gap: 10px 18px; padding: 8px; }
+    .slot { width: 34px; height: 34px; font-size: 1.15rem; }
+    .alternativas, #modal-pergunta .alternativas { grid-template-columns: 1fr 1fr; }
+
+    #modal-pergunta {
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+        background: linear-gradient(180deg, rgba(5, 4, 8, 0) 0%, rgba(5, 4, 8, 0) 35%, rgba(5, 4, 8, 0.85) 60%);
+    }
+
+    #modal-pergunta .caixa-pergunta {
+        max-width: none;
+        max-height: 60vh;
+        border-radius: 16px 16px 0 0;
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .pergunta { font-size: 0.95rem; padding: 12px; }
+    .progresso { font-size: 0.68rem; }
+    .alternativa { padding: 9px; font-size: 0.95rem; gap: 8px; }
+    .caixa-historia { padding: 20px; }
+    .texto-historia { font-size: 0.98rem; }
+    .aviso { white-space: normal; width: 88%; text-align: center; border-radius: 14px; }
+    .hud-chefe { top: 8px; }
+    .fala-chefe { font-size: 0.85rem; padding: 6px 10px; }
+}

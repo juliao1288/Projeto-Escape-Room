@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Room: Análise Combinatória</title>
+
+    <!-- PyScript: permite rodar Python dentro do navegador -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
+    <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
+
+    <!-- Visual do jogo -->
+    <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+    <!-- ========== TELA DE CARREGAMENTO (some quando o Python termina de carregar) ========== -->
+    <section id="tela-carregando" class="tela ativa">
+        <div class="cadeado-girando"></div>
+        <p>Carregando o Python no navegador...</p>
+        <p class="dica">Na primeira vez pode levar alguns segundos.</p>
+    </section>
+
+    <!-- ========== MENU ========== -->
+    <section id="tela-menu" class="tela">
+        <div class="caixa-menu">
+            <p class="subtitulo">Análise Combinatória</p>
+            <h1>ESCAPE ROOM</h1>
+            <p class="descricao">
+                Quatro salas, um cofre e um anfitrião que adora contar possibilidades.
+                Resolva os enigmas e escape antes que o tempo acabe.
+            </p>
+            <button id="botao-iniciar" class="botao principal">Iniciar</button>
+            <button id="botao-instrucoes" class="botao">Instruções</button>
+            <div id="ranking-menu" class="ranking"></div>
+        </div>
+    </section>
+
+    <!-- ========== INSTRUÇÕES ========== -->
+    <section id="tela-instrucoes" class="tela">
+        <div class="caixa-menu">
+            <h2>Instruções</h2>
+            <div id="texto-instrucoes" class="texto-instrucoes"></div>
+            <button id="botao-voltar" class="botao principal">Voltar</button>
+        </div>
+    </section>
+
+    <!-- ========== JOGO ========== -->
+    <section id="tela-jogo" class="tela">
+
+        <!-- Barra de cima: onde está, relógio, vidas e som -->
+        <header class="barra">
+            <div>
+                <span id="numero-sala" class="numero-sala">Salão</span>
+                <span id="nome-sala" class="nome-sala">Salão Central</span>
+            </div>
+            <div class="barra-direita">
+                <span id="placar" class="placar" title="Acertos na partida / erros"></span>
+                <span id="relogio" class="relogio">25:00</span>
+                <div id="vidas" class="vidas"></div>
+                <button id="botao-som" class="botao-som" title="Ligar/desligar som">Som: ligado</button>
+            </div>
+        </header>
+
+        <!-- O palco: aqui o Python coloca o desenho da sala atual -->
+        <div class="palco">
+            <!-- No celular a sala é larga: dá para arrastar para os lados -->
+            <div id="rolagem" class="rolagem">
+                <div id="cena" class="cena"></div>
+            </div>
+
+            <!-- Só aparece na luta contra o chefe -->
+            <div id="hud-chefe" class="hud-chefe escondido">
+                <div class="nome-chefe">O Contador</div>
+                <div id="vida-chefe" class="vida-chefe"></div>
+                <div id="fala-chefe" class="fala-chefe"></div>
+            </div>
+
+            <!-- Avisos rápidos (combo, item, etc.) -->
+            <div id="aviso" class="aviso"></div>
+
+        </div>
+
+        <!-- Texto de ajuda embaixo da cena -->
+        <p id="ajuda" class="ajuda"></p>
+
+        <!-- Inventário: itens das salas e dígitos da senha -->
+        <footer class="inventario">
+            <div class="bloco-inventario">
+                <span class="titulo-inventario">Itens</span>
+                <div id="itens" class="itens"></div>
+            </div>
+            <div class="bloco-inventario">
+                <span class="titulo-inventario">Senha</span>
+                <div id="pistas" class="pistas"></div>
+            </div>
+            <div class="bloco-inventario">
+                <span class="titulo-inventario">Dicas</span>
+                <div id="contador-dicas" class="contador-dicas"></div>
+            </div>
+        </footer>
+
+        <!-- ===== JANELA DA PERGUNTA ===== -->
+        <div id="modal-pergunta" class="modal escondido">
+            <div class="caixa-pergunta">
+                <div class="linha-progresso">
+                    <p id="progresso" class="progresso"></p>
+                    <span id="ampulheta" class="ampulheta escondido">60</span>
+                    <button id="botao-dica" class="botao-dica">Dica</button>
+                </div>
+                <p id="pergunta" class="pergunta"></p>
+
+                <div id="alternativas" class="alternativas">
+                    <button class="alternativa" data-indice="0"></button>
+                    <button class="alternativa" data-indice="1"></button>
+                    <button class="alternativa" data-indice="2"></button>
+                    <button class="alternativa" data-indice="3"></button>
+                </div>
+
+                <!-- Aparece depois de responder -->
+                <div id="feedback" class="feedback escondido">
+                    <p id="titulo-feedback" class="titulo-feedback"></p>
+                    <div id="texto-feedback" class="texto-feedback"></div>
+                    <button id="botao-continuar" class="botao principal">Continuar</button>
+                </div>
+
+                <button id="botao-fechar-pergunta" class="botao-fechar">Voltar a explorar</button>
+            </div>
+        </div>
+
+        <!-- ===== JANELA DE MENSAGEM (objetos, itens, avisos) ===== -->
+        <div id="modal-mensagem" class="modal escondido">
+            <div class="caixa-mensagem">
+                <div id="icone-mensagem" class="icone-mensagem"></div>
+                <h3 id="titulo-mensagem"></h3>
+                <p id="texto-mensagem"></p>
+                <button id="botao-mensagem" class="botao principal">OK</button>
+            </div>
+        </div>
+
+        <!-- ===== TECLADO DA PORTA DE SAÍDA ===== -->
+        <div id="modal-teclado" class="modal escondido">
+            <div class="caixa-teclado">
+                <p class="subtitulo">Digite a senha da porta</p>
+                <div id="visor" class="visor"></div>
+                <div class="teclas">
+                    <button class="tecla" data-tecla="1">1</button> <button class="tecla" data-tecla="2">2</button> <button class="tecla" data-tecla="3">3</button>
+                    <button class="tecla" data-tecla="4">4</button> <button class="tecla" data-tecla="5">5</button> <button class="tecla" data-tecla="6">6</button>
+                    <button class="tecla" data-tecla="7">7</button> <button class="tecla" data-tecla="8">8</button> <button class="tecla" data-tecla="9">9</button>
+                    <button class="tecla apagar" data-tecla="apagar">⌫</button> <button class="tecla" data-tecla="0">0</button> <button class="tecla ok" data-tecla="ok">OK</button>
+                </div>
+                <button id="botao-fechar-teclado" class="botao-fechar">Fechar</button>
+            </div>
+        </div>
+
+        <!-- ===== HISTÓRIA (aparece ao entrar nas salas) ===== -->
+        <div id="historia" class="modal escondido">
+            <div class="caixa-historia">
+                <p id="numero-historia" class="subtitulo"></p>
+                <h2 id="titulo-historia"></h2>
+                <p id="texto-historia" class="texto-historia"></p>
+                <button id="botao-entrar" class="botao principal">Continuar</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== FIM DE JOGO (vitória ou derrota) ========== -->
+    <section id="tela-fim" class="tela">
+        <div class="caixa-menu">
+            <h1 id="titulo-fim"></h1>
+            <p id="historia-fim" class="texto-historia"></p>
+            <p id="texto-fim" class="descricao"></p>
+            <div id="ranking-fim" class="ranking"></div>
+            <button id="botao-jogar-novamente" class="botao principal">Jogar novamente</button>
+            <button id="botao-menu" class="botao">Menu</button>
+        </div>
+    </section>
+
+    <!-- O código Python do jogo -->
+    <script type="py" src="jogo.py" config="pyscript.toml"></script>
+</body>
+</html>
